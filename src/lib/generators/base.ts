@@ -24,6 +24,8 @@ export interface GenerateResult {
     imageBase64?: string      // 图片 base64
     videoUrl?: string         // 视频 URL
     audioUrl?: string         // 音频 URL
+    audioBase64?: string      // 音频 base64
+    audioDuration?: number    // 音频时长（毫秒）
     error?: string           // 错误信息
     requestId?: string       // 异步任务 ID（原始格式，向后兼容）
     async?: boolean          // 是否为异步任务
@@ -76,6 +78,16 @@ export interface AudioGenerateParams {
     text: string              // 文本内容
     voice?: string            // 音色
     rate?: number             // 语速
+    /** Reference audio URL/base64 for voice cloning */
+    referenceAudioUrl?: string
+    /** Emotion prompt for emotion-aware TTS */
+    emotionPrompt?: string
+    /** Emotion strength (0-1) */
+    emotionStrength?: number
+    /** Audio type hint: 'tts' | 'music' | 'sfx' | 'voice-clone' */
+    audioType?: 'tts' | 'music' | 'sfx' | 'voice-clone'
+    /** Output format preference */
+    outputFormat?: 'wav' | 'mp3' | 'opus' | 'flac'
     options?: GenerateOptions
 }
 

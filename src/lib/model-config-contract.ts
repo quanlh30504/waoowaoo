@@ -48,6 +48,18 @@ export interface VideoCapabilities {
 export interface AudioCapabilities {
   voiceOptions?: string[]
   rateOptions?: string[]
+  /** Audio type: 'tts' | 'music' | 'sfx' | 'voice-clone' */
+  audioTypeOptions?: string[]
+  /** Output format options: 'wav' | 'mp3' | 'opus' | 'flac' */
+  outputFormatOptions?: string[]
+  /** Max duration in seconds */
+  maxDurationSeconds?: number
+  /** Supports reference audio (voice cloning) */
+  supportReferenceAudio?: boolean
+  /** Supports emotion control */
+  supportEmotionPrompt?: boolean
+  /** Supports streaming/realtime output */
+  supportStreaming?: boolean
   fieldI18n?: CapabilityFieldI18nMap
 }
 
@@ -102,6 +114,12 @@ const VIDEO_ALLOWED_FIELDS = new Set<keyof VideoCapabilities>([
 const AUDIO_ALLOWED_FIELDS = new Set<keyof AudioCapabilities>([
   'voiceOptions',
   'rateOptions',
+  'audioTypeOptions',
+  'outputFormatOptions',
+  'maxDurationSeconds',
+  'supportReferenceAudio',
+  'supportEmotionPrompt',
+  'supportStreaming',
   'fieldI18n',
 ])
 
@@ -387,9 +405,61 @@ function validateAudioCapabilities(issues: CapabilityValidationIssue[], raw: unk
     })
   }
 
+  const audioTypeOptions = raw.audioTypeOptions
+  if (audioTypeOptions !== undefined && !isStringArray(audioTypeOptions)) {
+    issues.push({
+      code: 'CAPABILITY_FIELD_INVALID',
+      field: 'capabilities.audio.audioTypeOptions',
+      message: 'audioTypeOptions must be a non-empty string array',
+    })
+  }
+
+  const outputFormatOptions = raw.outputFormatOptions
+  if (outputFormatOptions !== undefined && !isStringArray(outputFormatOptions)) {
+    issues.push({
+      code: 'CAPABILITY_FIELD_INVALID',
+      field: 'capabilities.audio.outputFormatOptions',
+      message: 'outputFormatOptions must be a non-empty string array',
+    })
+  }
+
+  if (raw.maxDurationSeconds !== undefined && (typeof raw.maxDurationSeconds !== 'number' || !Number.isFinite(raw.maxDurationSeconds))) {
+    issues.push({
+      code: 'CAPABILITY_FIELD_INVALID',
+      field: 'capabilities.audio.maxDurationSeconds',
+      message: 'maxDurationSeconds must be a finite number',
+    })
+  }
+
+  if (raw.supportReferenceAudio !== undefined && typeof raw.supportReferenceAudio !== 'boolean') {
+    issues.push({
+      code: 'CAPABILITY_FIELD_INVALID',
+      field: 'capabilities.audio.supportReferenceAudio',
+      message: 'supportReferenceAudio must be boolean',
+    })
+  }
+
+  if (raw.supportEmotionPrompt !== undefined && typeof raw.supportEmotionPrompt !== 'boolean') {
+    issues.push({
+      code: 'CAPABILITY_FIELD_INVALID',
+      field: 'capabilities.audio.supportEmotionPrompt',
+      message: 'supportEmotionPrompt must be boolean',
+    })
+  }
+
+  if (raw.supportStreaming !== undefined && typeof raw.supportStreaming !== 'boolean') {
+    issues.push({
+      code: 'CAPABILITY_FIELD_INVALID',
+      field: 'capabilities.audio.supportStreaming',
+      message: 'supportStreaming must be boolean',
+    })
+  }
+
   validateFieldI18nMap(issues, 'audio', raw.fieldI18n, {
     voice: isStringArray(voiceOptions) ? voiceOptions : undefined,
     rate: isStringArray(rateOptions) ? rateOptions : undefined,
+    audioType: isStringArray(audioTypeOptions) ? audioTypeOptions : undefined,
+    outputFormat: isStringArray(outputFormatOptions) ? outputFormatOptions : undefined,
   })
 }
 

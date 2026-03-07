@@ -1,107 +1,11 @@
 import { logInfo as _ulogInfo } from '@/lib/logging/core'
-import { fal } from '@fal-ai/client'
 import { prisma } from '@/lib/prisma'
-import { getAudioApiKey, getProviderKey, resolveModelSelectionOrSingle } from '@/lib/api-config'
-import { extractCOSKey, getSignedUrl, imageUrlToBase64, toFetchableUrl, uploadToCOS } from '@/lib/cos'
+import { resolveModelSelectionOrSingle } from '@/lib/api-config'
+import { extractCOSKey, getSignedUrl, uploadToCOS } from '@/lib/cos'
 import { resolveStorageKeyFromMediaValue } from '@/lib/media/service'
+import { generateAudio } from '@/lib/generator-api'
 
 type CheckCancelled = () => Promise<void>
-
-function getWavDurationFromBuffer(buffer: Buffer): number {
-  try {
-    const riff = buffer.slice(0, 4).toString('ascii')
-    if (riff !== 'RIFF') {
-      return Math.round((buffer.length * 8) / 128)
-    }
-
-    const byteRate = buffer.readUInt32LE(28)
-    let offset = 12
-    let dataSize = 0
-
-    while (offset < buffer.length - 8) {
-      const chunkId = buffer.slice(offset, offset + 4).toString('ascii')
-      const chunkSize = buffer.readUInt32LE(offset + 4)
-
-      if (chunkId === 'data') {
-        dataSize = chunkSize
-        break
-      }
-
-      offset += 8 + chunkSize
-    }
-
-    if (dataSize > 0 && byteRate > 0) {
-      return Math.round((dataSize / byteRate) * 1000)
-    }
-
-    return Math.round((buffer.length * 8) / 128)
-  } catch {
-    return Math.round((buffer.length * 8) / 128)
-  }
-}
-
-async function generateVoiceWithIndexTTS2(params: {
-  endpoint: string
-  referenceAudioUrl: string
-  text: string
-  emotionPrompt?: string | null
-  strength?: number
-  falApiKey?: string
-}) {
-  const strength = typeof params.strength === 'number' ? params.strength : 0.4
-
-  _ulogInfo(`IndexTTS2: Generating with reference audio, strength: ${strength}`)
-  if (params.emotionPrompt) {
-    _ulogInfo(`IndexTTS2: Using emotion prompt: ${params.emotionPrompt}`)
-  }
-
-  if (params.falApiKey) {
-    fal.config({ credentials: params.falApiKey })
-  }
-
-  const audioDataUrl = params.referenceAudioUrl.startsWith('data:')
-    ? params.referenceAudioUrl
-    : await imageUrlToBase64(params.referenceAudioUrl)
-
-  const input: {
-    audio_url: string
-    prompt: string
-    should_use_prompt_for_emotion: boolean
-    strength: number
-    emotion_prompt?: string
-  } = {
-    audio_url: audioDataUrl,
-    prompt: params.text,
-    should_use_prompt_for_emotion: true,
-    strength,
-  }
-
-  if (params.emotionPrompt?.trim()) {
-    input.emotion_prompt = params.emotionPrompt.trim()
-  }
-
-  const result = await fal.subscribe(params.endpoint, {
-    input,
-    logs: false,
-  })
-
-  const audioUrl = (result as { data?: { audio?: { url?: string } } })?.data?.audio?.url
-  if (!audioUrl) {
-    throw new Error('No audio URL in response')
-  }
-
-  const response = await fetch(toFetchableUrl(audioUrl))
-  if (!response.ok) {
-    throw new Error(`Audio download failed: ${response.status}`)
-  }
-  const arrayBuffer = await response.arrayBuffer()
-  const audioData = Buffer.from(arrayBuffer)
-
-  return {
-    audioData,
-    audioDuration: getWavDurationFromBuffer(audioData),
-  }
-}
 
 function matchCharacterBySpeaker(
   speaker: string,
@@ -169,9 +73,6 @@ export async function generateVoiceLine(params: {
   const character = matchCharacterBySpeaker(line.speaker, projectData.characters || [])
   const speakerVoice = speakerVoices[line.speaker]
   const referenceAudioUrl = character?.customVoiceUrl || speakerVoice?.audioUrl
-  if (!referenceAudioUrl) {
-    throw new Error('请先为该发言人设置参考音频')
-  }
 
   const text = (line.content || '').trim()
   if (!text) {
@@ -179,44 +80,60 @@ export async function generateVoiceLine(params: {
   }
 
   // 将各种格式的 referenceAudioUrl 统一转为可访问的 URL
-  // 兼容旧数据中存的 /m/m_xxx 媒体路由格式
-  let fullAudioUrl: string
-  if (referenceAudioUrl.startsWith('http') || referenceAudioUrl.startsWith('data:')) {
-    // http/data: 直接用
-    fullAudioUrl = referenceAudioUrl
-  } else if (referenceAudioUrl.startsWith('/m/')) {
-    // 媒体路由格式：从数据库解析 storageKey → 再 getSignedUrl
-    const storageKey = await resolveStorageKeyFromMediaValue(referenceAudioUrl)
-    if (!storageKey) {
-      throw new Error(`无法解析参考音频路径: ${referenceAudioUrl}`)
+  let fullAudioUrl: string | undefined
+  if (referenceAudioUrl) {
+    if (referenceAudioUrl.startsWith('http') || referenceAudioUrl.startsWith('data:')) {
+      fullAudioUrl = referenceAudioUrl
+    } else if (referenceAudioUrl.startsWith('/m/')) {
+      const storageKey = await resolveStorageKeyFromMediaValue(referenceAudioUrl)
+      if (!storageKey) {
+        throw new Error(`无法解析参考音频路径: ${referenceAudioUrl}`)
+      }
+      fullAudioUrl = getSignedUrl(storageKey, 3600)
+    } else if (referenceAudioUrl.startsWith('/api/files/')) {
+      const storageKey = extractCOSKey(referenceAudioUrl)
+      fullAudioUrl = storageKey ? getSignedUrl(storageKey, 3600) : referenceAudioUrl
+    } else {
+      fullAudioUrl = getSignedUrl(referenceAudioUrl, 3600)
     }
-    fullAudioUrl = getSignedUrl(storageKey, 3600)
-  } else if (referenceAudioUrl.startsWith('/api/files/')) {
-    // 本地签名路径：extractCOSKey → getSignedUrl
-    const storageKey = extractCOSKey(referenceAudioUrl)
-    fullAudioUrl = storageKey ? getSignedUrl(storageKey, 3600) : referenceAudioUrl
-  } else {
-    // 原始 storageKey（如 voice/xxx.wav）
-    fullAudioUrl = getSignedUrl(referenceAudioUrl, 3600)
   }
-  const audioSelection = await resolveModelSelectionOrSingle(params.userId, params.audioModel, 'audio')
-  const providerKey = getProviderKey(audioSelection.provider).toLowerCase()
-  if (providerKey !== 'fal') {
-    throw new Error(`AUDIO_PROVIDER_UNSUPPORTED: ${audioSelection.provider}`)
-  }
-  const falApiKey = await getAudioApiKey(params.userId, audioSelection.modelKey)
 
-  const generated = await generateVoiceWithIndexTTS2({
-    endpoint: audioSelection.modelId,
+  const audioModel = params.audioModel
+  const audioSelection = await resolveModelSelectionOrSingle(params.userId, audioModel, 'audio')
+
+  _ulogInfo(`[generateVoiceLine] using model: ${audioSelection.modelKey}`)
+
+  const result = await generateAudio(params.userId, audioSelection.modelKey, text, {
+    voice: undefined,
+    rate: undefined,
     referenceAudioUrl: fullAudioUrl,
-    text,
-    emotionPrompt: line.emotionPrompt,
-    strength: line.emotionStrength ?? 0.4,
-    falApiKey,
+    emotionPrompt: line.emotionPrompt ?? undefined,
+    emotionStrength: line.emotionStrength ?? 0.4,
+    audioType: fullAudioUrl ? 'voice-clone' : 'tts',
   })
 
+  if (!result.success) {
+    throw new Error(result.error || 'Voice generation failed')
+  }
+
+  // 获取音频数据：优先使用 base64，否则从 URL 下载
+  let audioData: Buffer
+  let audioDuration: number | null = result.audioDuration || null
+
+  if (result.audioBase64) {
+    audioData = Buffer.from(result.audioBase64, 'base64')
+  } else if (result.audioUrl) {
+    const response = await fetch(result.audioUrl)
+    if (!response.ok) {
+      throw new Error(`Audio download failed: ${response.status}`)
+    }
+    audioData = Buffer.from(await response.arrayBuffer())
+  } else {
+    throw new Error('No audio data in generation result')
+  }
+
   const audioKey = `voice/${params.projectId}/${episodeId}/${line.id}.wav`
-  const cosKey = await uploadToCOS(generated.audioData, audioKey)
+  const cosKey = await uploadToCOS(audioData, audioKey)
 
   await checkCancelled?.()
 
@@ -224,7 +141,7 @@ export async function generateVoiceLine(params: {
     where: { id: line.id },
     data: {
       audioUrl: cosKey,
-      audioDuration: generated.audioDuration || null,
+      audioDuration: audioDuration || null,
     },
   })
 
@@ -233,7 +150,7 @@ export async function generateVoiceLine(params: {
     lineId: line.id,
     audioUrl: signedUrl,
     storageKey: cosKey,
-    audioDuration: generated.audioDuration || null,
+    audioDuration: audioDuration || null,
   }
 }
 

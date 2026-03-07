@@ -95,7 +95,7 @@ export async function generateVideo(
 }
 
 /**
- * 生成语音
+ * 生成语音/音频
  */
 export async function generateAudio(
     userId: string,
@@ -104,6 +104,11 @@ export async function generateAudio(
     options?: {
         voice?: string
         rate?: number
+        referenceAudioUrl?: string
+        emotionPrompt?: string
+        emotionStrength?: number
+        audioType?: 'tts' | 'music' | 'sfx' | 'voice-clone'
+        outputFormat?: 'wav' | 'mp3' | 'opus' | 'flac'
     }
 ): Promise<GenerateResult> {
     const selection = await resolveModelSelection(userId, modelKey, 'audio')
@@ -114,6 +119,11 @@ export async function generateAudio(
         text,
         voice: options?.voice,
         rate: options?.rate,
+        referenceAudioUrl: options?.referenceAudioUrl,
+        emotionPrompt: options?.emotionPrompt,
+        emotionStrength: options?.emotionStrength,
+        audioType: options?.audioType,
+        outputFormat: options?.outputFormat,
         options: {
             provider: selection.provider,
             modelId: selection.modelId,

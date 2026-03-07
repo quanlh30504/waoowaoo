@@ -18,7 +18,15 @@ import {
 } from './image'
 import { GoogleVeoVideoGenerator } from './video/google'
 import { OpenAICompatibleVideoGenerator } from './video'
-import { QwenTTSGenerator } from './audio'
+import {
+    QwenTTSGenerator,
+    FalIndexTTS2Generator,
+    GoogleAudioGenerator,
+    ElevenLabsGenerator,
+    SunoGenerator,
+    UdioGenerator,
+    OpenAITTSGenerator,
+} from './audio'
 import { MinimaxVideoGenerator } from './minimax'
 import { ViduVideoGenerator } from './vidu'
 import { getProviderKey } from '@/lib/api-config'
@@ -87,13 +95,27 @@ export function createVideoGenerator(provider: string): VideoGenerator {
 }
 
 /**
- * 创建语音生成器
+ * 创建语音/音频生成器
  */
 export function createAudioGenerator(provider: string): AudioGenerator {
     const providerKey = getProviderKey(provider).toLowerCase()
     switch (providerKey) {
         case 'qwen':
             return new QwenTTSGenerator()
+        case 'fal':
+            return new FalIndexTTS2Generator()
+        case 'google':
+        case 'gemini-compatible':
+            return new GoogleAudioGenerator()
+        case 'elevenlabs':
+            return new ElevenLabsGenerator()
+        case 'suno':
+            return new SunoGenerator()
+        case 'udio':
+            return new UdioGenerator()
+        case 'openai':
+        case 'openai-compatible':
+            return new OpenAITTSGenerator(provider)
         default:
             throw new Error(`Unknown audio generator provider: ${provider}`)
     }

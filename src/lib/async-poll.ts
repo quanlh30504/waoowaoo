@@ -42,8 +42,8 @@ function getErrorMessage(error: unknown): string {
  * 解析 externalId 获取 provider、type 和请求信息
  */
 export function parseExternalId(externalId: string): {
-    provider: 'FAL' | 'ARK' | 'GEMINI' | 'GOOGLE' | 'MINIMAX' | 'VIDU' | 'OPENAI' | 'UNKNOWN'
-    type: 'VIDEO' | 'IMAGE' | 'BATCH' | 'UNKNOWN'
+    provider: 'FAL' | 'ARK' | 'GEMINI' | 'GOOGLE' | 'MINIMAX' | 'VIDU' | 'OPENAI' | 'SUNO' | 'UDIO' | 'UNKNOWN'
+    type: 'VIDEO' | 'IMAGE' | 'AUDIO' | 'BATCH' | 'UNKNOWN'
     endpoint?: string
     requestId: string
     providerToken?: string
@@ -157,9 +157,37 @@ export function parseExternalId(externalId: string): {
         }
     }
 
+    if (externalId.startsWith('SUNO:')) {
+        const parts = externalId.split(':')
+        const type = parts[1]
+        const requestId = parts.slice(2).join(':')
+        if (type !== 'AUDIO' || !requestId) {
+            throw new Error(`无效 SUNO externalId: "${externalId}"，应为 SUNO:AUDIO:taskId`)
+        }
+        return {
+            provider: 'SUNO',
+            type: 'AUDIO',
+            requestId,
+        }
+    }
+
+    if (externalId.startsWith('UDIO:')) {
+        const parts = externalId.split(':')
+        const type = parts[1]
+        const requestId = parts.slice(2).join(':')
+        if (type !== 'AUDIO' || !requestId) {
+            throw new Error(`无效 UDIO externalId: "${externalId}"，应为 UDIO:AUDIO:taskId`)
+        }
+        return {
+            provider: 'UDIO',
+            type: 'AUDIO',
+            requestId,
+        }
+    }
+
     throw new Error(
         `无法识别的 externalId 格式: "${externalId}". ` +
-        `支持的格式: FAL:TYPE:endpoint:requestId, ARK:TYPE:requestId, GEMINI:BATCH:batchName, GOOGLE:VIDEO:operationName, MINIMAX:TYPE:taskId, VIDU:TYPE:taskId, OPENAI:VIDEO:providerToken:videoId`
+        `支持的格式: FAL:TYPE:endpoint:requestId, ARK:TYPE:requestId, GEMINI:BATCH:batchName, GOOGLE:VIDEO:operationName, MINIMAX:TYPE:taskId, VIDU:TYPE:taskId, OPENAI:VIDEO:providerToken:videoId, SUNO:AUDIO:taskId, UDIO:AUDIO:taskId`
     )
 }
 
@@ -193,6 +221,10 @@ export async function pollAsyncTask(
             return await pollViduTask(parsed.requestId, userId)
         case 'OPENAI':
             return await pollOpenAIVideoTask(parsed.requestId, userId, parsed.providerToken)
+        case 'SUNO':
+            return await pollSunoTask(parsed.requestId, userId)
+        case 'UDIO':
+            return await pollUdioTask(parsed.requestId, userId)
         default:
             // 🔥 移除 fallback：未知 provider 直接抛出错误
             throw new Error(`未知的 Provider: ${parsed.provider}`)
@@ -596,11 +628,101 @@ async function queryViduTaskStatus(
 // ==================== 格式化辅助函数 ====================
 
 /**
+ * 轮询 Suno 音乐生成任务
+ */
+async function pollSunoTask(taskId: string, userId: string): Promise<PollResult> {
+    const config = await getProviderConfig(userId, 'suno')
+    const apiBase = (config.baseUrl || 'https://apibox.erweima.ai').replace(/\/+$/, '')
+
+    try {
+        const response = await fetch(`${apiBase}/api/v1/generate/record?taskId=${taskId}`, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${config.apiKey}`,
+            },
+        })
+
+        if (!response.ok) {
+            return { status: 'pending' }
+        }
+
+        const data = await response.json()
+        const status = data.data?.status || data.status
+
+        if (status === 'SUCCESS' || status === 'completed') {
+            const audioUrl = data.data?.response?.sunoData?.[0]?.audioUrl
+                || data.data?.audioUrl
+                || data.audioUrl
+            return {
+                status: 'completed',
+                resultUrl: audioUrl,
+            }
+        }
+
+        if (status === 'FAILED' || status === 'failed') {
+            return {
+                status: 'failed',
+                error: data.data?.errorMessage || data.error || 'Suno 任务失败',
+            }
+        }
+
+        return { status: 'pending' }
+    } catch (error) {
+        _ulogError(`[Poll Suno] 查询异常: ${getErrorMessage(error)}`)
+        return { status: 'pending' }
+    }
+}
+
+/**
+ * 轮询 Udio 音乐生成任务
+ */
+async function pollUdioTask(taskId: string, userId: string): Promise<PollResult> {
+    const config = await getProviderConfig(userId, 'udio')
+    const apiBase = (config.baseUrl || 'https://api.udio.com/v1').replace(/\/+$/, '')
+
+    try {
+        const response = await fetch(`${apiBase}/generations/${taskId}`, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${config.apiKey}`,
+            },
+        })
+
+        if (!response.ok) {
+            return { status: 'pending' }
+        }
+
+        const data = await response.json()
+        const status = data.status
+
+        if (status === 'completed' || status === 'SUCCESS') {
+            const audioUrl = data.audioUrl || data.audio_url || data.output_url
+            return {
+                status: 'completed',
+                resultUrl: audioUrl,
+            }
+        }
+
+        if (status === 'failed' || status === 'FAILED') {
+            return {
+                status: 'failed',
+                error: data.error || 'Udio 任务失败',
+            }
+        }
+
+        return { status: 'pending' }
+    } catch (error) {
+        _ulogError(`[Poll Udio] 查询异常: ${getErrorMessage(error)}`)
+        return { status: 'pending' }
+    }
+}
+
+/**
  * 创建标准格式的 externalId
  */
 export function formatExternalId(
-    provider: 'FAL' | 'ARK' | 'GEMINI' | 'GOOGLE' | 'MINIMAX' | 'VIDU' | 'OPENAI',
-    type: 'VIDEO' | 'IMAGE' | 'BATCH',
+    provider: 'FAL' | 'ARK' | 'GEMINI' | 'GOOGLE' | 'MINIMAX' | 'VIDU' | 'OPENAI' | 'SUNO' | 'UDIO',
+    type: 'VIDEO' | 'IMAGE' | 'AUDIO' | 'BATCH',
     requestId: string,
     endpoint?: string,
     providerToken?: string,

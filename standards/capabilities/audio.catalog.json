@@ -1,0 +1,273 @@
+[
+    {
+        "modelType": "audio",
+        "provider": "fal",
+        "modelId": "fal-ai/indextts2",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "voice-clone"
+                ],
+                "supportReferenceAudio": true,
+                "supportEmotionPrompt": true,
+                "outputFormatOptions": [
+                    "wav"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "qwen",
+        "modelId": "qwen-tts",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "tts"
+                ],
+                "voiceOptions": [
+                    "sambert-zhiqian-v1",
+                    "sambert-zhiwei-v1",
+                    "sambert-zhimiao-emo-v1"
+                ],
+                "rateOptions": [
+                    "0.5",
+                    "1.0",
+                    "1.5",
+                    "2.0"
+                ],
+                "outputFormatOptions": [
+                    "wav",
+                    "mp3"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "google",
+        "modelId": "lyria-3",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "music"
+                ],
+                "maxDurationSeconds": 300,
+                "outputFormatOptions": [
+                    "wav",
+                    "mp3"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "google",
+        "modelId": "lyria-realtime",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "music"
+                ],
+                "supportStreaming": true,
+                "outputFormatOptions": [
+                    "wav"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "google",
+        "modelId": "gemini-2.5-flash",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "tts"
+                ],
+                "voiceOptions": [
+                    "Aoede",
+                    "Charon",
+                    "Fenrir",
+                    "Kore",
+                    "Puck"
+                ],
+                "outputFormatOptions": [
+                    "wav"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "elevenlabs",
+        "modelId": "eleven_multilingual_v2",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "tts",
+                    "voice-clone"
+                ],
+                "supportReferenceAudio": true,
+                "supportEmotionPrompt": true,
+                "outputFormatOptions": [
+                    "mp3",
+                    "wav",
+                    "opus"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "elevenlabs",
+        "modelId": "eleven_v3",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "tts",
+                    "voice-clone"
+                ],
+                "supportReferenceAudio": true,
+                "supportEmotionPrompt": true,
+                "outputFormatOptions": [
+                    "mp3",
+                    "wav",
+                    "opus"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "elevenlabs",
+        "modelId": "eleven_sfx",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "sfx"
+                ],
+                "maxDurationSeconds": 22,
+                "outputFormatOptions": [
+                    "mp3"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "suno",
+        "modelId": "suno-v4",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "music"
+                ],
+                "maxDurationSeconds": 240,
+                "outputFormatOptions": [
+                    "mp3"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "suno",
+        "modelId": "suno-v5",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "music"
+                ],
+                "maxDurationSeconds": 240,
+                "outputFormatOptions": [
+                    "mp3"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "udio",
+        "modelId": "udio-v1",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "music"
+                ],
+                "maxDurationSeconds": 300,
+                "outputFormatOptions": [
+                    "mp3"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "openai",
+        "modelId": "tts-1",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "tts"
+                ],
+                "voiceOptions": [
+                    "alloy",
+                    "echo",
+                    "fable",
+                    "onyx",
+                    "nova",
+                    "shimmer"
+                ],
+                "rateOptions": [
+                    "0.25",
+                    "0.5",
+                    "1.0",
+                    "1.5",
+                    "2.0",
+                    "4.0"
+                ],
+                "outputFormatOptions": [
+                    "mp3",
+                    "opus",
+                    "flac",
+                    "wav"
+                ]
+            }
+        }
+    },
+    {
+        "modelType": "audio",
+        "provider": "openai",
+        "modelId": "tts-1-hd",
+        "capabilities": {
+            "audio": {
+                "audioTypeOptions": [
+                    "tts"
+                ],
+                "voiceOptions": [
+                    "alloy",
+                    "echo",
+                    "fable",
+                    "onyx",
+                    "nova",
+                    "shimmer"
+                ],
+                "rateOptions": [
+                    "0.25",
+                    "0.5",
+                    "1.0",
+                    "1.5",
+                    "2.0",
+                    "4.0"
+                ],
+                "outputFormatOptions": [
+                    "mp3",
+                    "opus",
+                    "flac",
+                    "wav"
+                ]
+            }
+        }
+    }
+]
