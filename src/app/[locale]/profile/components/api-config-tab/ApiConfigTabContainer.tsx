@@ -128,7 +128,6 @@ export function ApiConfigTabContainer() {
 
   const {
     modelProviders,
-    audioProviders,
     getModelsForProvider,
     getEnabledModelsByType,
   } = useApiConfigFilters({
@@ -355,7 +354,6 @@ export function ApiConfigTabContainer() {
             modelProviders={modelProviders}
             allModels={models}
             defaultModels={defaultModels}
-            audioProviders={audioProviders}
             getModelsForProvider={getModelsForProvider}
             onAddGeminiProvider={() => setShowAddGeminiProvider(true)}
             onToggleModel={toggleModel}

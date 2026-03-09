@@ -118,7 +118,7 @@ export async function generateVoiceLine(params: {
 
   // 获取音频数据：优先使用 base64，否则从 URL 下载
   let audioData: Buffer
-  let audioDuration: number | null = result.audioDuration || null
+  const audioDuration: number | null = result.audioDuration || null
 
   if (result.audioBase64) {
     audioData = Buffer.from(result.audioBase64, 'base64')

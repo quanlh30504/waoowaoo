@@ -124,7 +124,19 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'fal-ai/kling-video/v3/pro/image-to-video', name: 'Kling 3 Pro', type: 'video', provider: 'fal' },
 
     // 音频模型
-    { modelId: 'fal-ai/index-tts-2/text-to-speech', name: 'IndexTTS 2', type: 'audio', provider: 'fal' },
+    { modelId: 'fal-ai/indextts2', name: 'Fal IndexTTS2', type: 'audio', provider: 'fal' },
+    { modelId: 'qwen-tts', name: 'Qwen TTS', type: 'audio', provider: 'qwen' },
+    { modelId: 'lyria-3', name: 'Google Lyria 3', type: 'audio', provider: 'google' },
+    { modelId: 'lyria-realtime', name: 'Google Lyria RealTime', type: 'audio', provider: 'google' },
+    { modelId: 'gemini-2.5-flash-audio', name: 'Gemini 2.5 Flash TTS', type: 'audio', provider: 'google' },
+    { modelId: 'eleven_multilingual_v2', name: 'ElevenLabs v2', type: 'audio', provider: 'elevenlabs' },
+    { modelId: 'eleven_v3', name: 'ElevenLabs v3', type: 'audio', provider: 'elevenlabs' },
+    { modelId: 'eleven_sfx', name: 'ElevenLabs SFX', type: 'audio', provider: 'elevenlabs' },
+    { modelId: 'suno-v4', name: 'Suno v4', type: 'audio', provider: 'suno' },
+    { modelId: 'suno-v5', name: 'Suno v5', type: 'audio', provider: 'suno' },
+    { modelId: 'udio-v1', name: 'Udio v1', type: 'audio', provider: 'udio' },
+    { modelId: 'tts-1', name: 'OpenAI TTS', type: 'audio', provider: 'openai' },
+    { modelId: 'tts-1-hd', name: 'OpenAI TTS HD', type: 'audio', provider: 'openai' },
     // 口型同步模型
     { modelId: 'fal-ai/kling-video/lipsync/audio-to-video', name: 'Kling Lip Sync', type: 'lipsync', provider: 'fal' },
     { modelId: 'vidu-lipsync', name: 'Vidu Lip Sync', type: 'lipsync', provider: 'vidu' },
@@ -167,6 +179,10 @@ export const PRESET_PROVIDERS: Omit<Provider, 'apiKey' | 'hasApiKey'>[] = [
     { id: 'vidu', name: 'Vidu' },
     { id: 'fal', name: 'FAL' },
     { id: 'qwen', name: 'Qwen' },
+    { id: 'elevenlabs', name: 'ElevenLabs' },
+    { id: 'suno', name: 'Suno' },
+    { id: 'udio', name: 'Udio' },
+    { id: 'openai', name: 'OpenAI' },
 ]
 
 const ZH_PROVIDER_NAME_MAP: Record<string, string> = {
@@ -338,6 +354,42 @@ export const PROVIDER_TUTORIALS: ProviderTutorial[] = [
             {
                 text: 'qwen_step1',
                 url: 'https://bailian.console.aliyun.com/cn-beijing/?tab=model#/api-key'
+            }
+        ]
+    },
+    {
+        providerId: 'elevenlabs',
+        steps: [
+            {
+                text: 'elevenlabs_step1',
+                url: 'https://elevenlabs.io/app/settings/api-keys'
+            }
+        ]
+    },
+    {
+        providerId: 'suno',
+        steps: [
+            {
+                text: 'suno_step1',
+                url: 'https://suno.com/'
+            }
+        ]
+    },
+    {
+        providerId: 'udio',
+        steps: [
+            {
+                text: 'udio_step1',
+                url: 'https://www.udio.com/'
+            }
+        ]
+    },
+    {
+        providerId: 'openai',
+        steps: [
+            {
+                text: 'openai_step1',
+                url: 'https://platform.openai.com/api-keys'
             }
         ]
     }

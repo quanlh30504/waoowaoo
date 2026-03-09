@@ -24,11 +24,11 @@ export class GoogleAudioGenerator extends BaseAudioGenerator {
 
         // Lyria 音乐生成模型
         if (audioType === 'music' || modelId.startsWith('lyria')) {
-            return await this.generateMusic(apiKey, modelId, text, params)
+            return await this.generateMusic(apiKey, modelId, text)
         }
 
         // 默认: Gemini TTS
-        return await this.generateTTS(apiKey, modelId, text, voice, params)
+        return await this.generateTTS(apiKey, modelId, text, voice)
     }
 
     private async generateTTS(
@@ -36,7 +36,6 @@ export class GoogleAudioGenerator extends BaseAudioGenerator {
         modelId: string,
         text: string,
         voice: string | undefined,
-        params: AudioGenerateParams,
     ): Promise<GenerateResult> {
         const model = modelId || 'gemini-2.5-flash'
         const ai = new GoogleGenAI({ apiKey })
@@ -75,7 +74,6 @@ export class GoogleAudioGenerator extends BaseAudioGenerator {
         apiKey: string,
         modelId: string,
         text: string,
-        params: AudioGenerateParams,
     ): Promise<GenerateResult> {
         const model = modelId || 'lyria-realtime'
 

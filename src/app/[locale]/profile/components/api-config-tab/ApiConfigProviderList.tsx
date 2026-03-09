@@ -18,7 +18,6 @@ interface ApiConfigProviderListProps {
   modelProviders: Provider[]
   allModels: CustomModel[]
   defaultModels: DefaultModels
-  audioProviders: Provider[]
   getModelsForProvider: (providerId: string) => CustomModel[]
   onAddGeminiProvider: () => void
   onToggleModel: (modelKey: string, providerId: string) => void
@@ -45,7 +44,6 @@ export function ApiConfigProviderList({
   modelProviders,
   allModels,
   defaultModels,
-  audioProviders,
   getModelsForProvider,
   onAddGeminiProvider,
   onToggleModel,
@@ -57,9 +55,6 @@ export function ApiConfigProviderList({
   onAddModel,
   labels,
 }: ApiConfigProviderListProps) {
-  const hasAudioProviders = audioProviders.length > 0
-  const hasOtherProviders = hasAudioProviders
-
   return (
     <>
       <div className="space-y-4">
@@ -91,28 +86,6 @@ export function ApiConfigProviderList({
           ))}
         </div>
       </div>
-
-      {hasOtherProviders && (
-        <div className="pt-4">
-          <h2 className="mb-4 px-1 text-base font-bold text-[var(--glass-text-primary)]">
-            {labels.otherProviders}
-            <span className="ml-2 text-sm font-normal text-[var(--glass-text-tertiary)]">
-              ({labels.audioCategory})
-            </span>
-          </h2>
-          <div className="space-y-4">
-            {hasAudioProviders && (
-              <ProviderSection
-                title={labels.audioApiKey}
-                icon={AUDIO_ICON}
-                type="audio"
-                providers={audioProviders}
-                onUpdateApiKey={onUpdateApiKey}
-              />
-            )}
-          </div>
-        </div>
-      )}
     </>
   )
 }

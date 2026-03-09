@@ -15,7 +15,7 @@ interface EnabledModelOption extends CustomModel {
 
 const DYNAMIC_PROVIDER_PREFIXES = ['gemini-compatible', 'openai-compatible']
 const ALWAYS_SHOW_PROVIDERS: string[] = []
-const MODEL_TYPES: Array<'llm' | 'image' | 'video' | 'lipsync'> = ['llm', 'image', 'video', 'lipsync']
+const MODEL_TYPES: Array<'llm' | 'image' | 'video' | 'lipsync' | 'audio'> = ['llm', 'image', 'video', 'lipsync', 'audio']
 const MODEL_PROVIDER_KEYS = [
   'ark',
   'google',
@@ -25,6 +25,10 @@ const MODEL_PROVIDER_KEYS = [
   'fal',
   'gemini-compatible',
   'openai-compatible',
+  'elevenlabs',
+  'suno',
+  'udio',
+  'openai',
 ]
 const AUDIO_PROVIDER_KEYS = ['qwen']
 
@@ -47,14 +51,6 @@ export function useApiConfigFilters({
     const keys = new Set<string>(MODEL_PROVIDER_KEYS)
     models.forEach((model) => {
       if (!isModelProviderType(model.type)) return
-      keys.add(getProviderKey(model.provider))
-    })
-    return keys
-  }, [models])
-  const audioProviderKeys = useMemo(() => {
-    const keys = new Set<string>(AUDIO_PROVIDER_KEYS)
-    models.forEach((model) => {
-      if (model.type !== 'audio') return
       keys.add(getProviderKey(model.provider))
     })
     return keys
@@ -82,22 +78,13 @@ export function useApiConfigFilters({
     })
   }, [modelProviderKeys, providers])
 
-  const audioProviders = useMemo(
-    () =>
-      providers.filter((provider) => {
-        const providerKey = getProviderKey(provider.id)
-        if (providerKey === 'fal') return false
-        return audioProviderKeys.has(providerKey)
-      }),
-    [audioProviderKeys, providers],
-  )
-
   const enabledModelsByType = useMemo(() => {
-    const grouped: Record<'llm' | 'image' | 'video' | 'lipsync', EnabledModelOption[]> = {
+    const grouped: Record<'llm' | 'image' | 'video' | 'lipsync' | 'audio', EnabledModelOption[]> = {
       llm: [],
       image: [],
       video: [],
       lipsync: [],
+      audio: [],
     }
 
     const providersById = new Map(providers.map((provider) => [provider.id, provider] as const))
@@ -119,9 +106,8 @@ export function useApiConfigFilters({
 
   return {
     modelProviders,
-    audioProviders,
     getModelsForProvider: (providerId: string) =>
       models.filter((model) => model.provider === providerId),
-    getEnabledModelsByType: (type: 'llm' | 'image' | 'video' | 'lipsync') => enabledModelsByType[type],
+    getEnabledModelsByType: (type: 'llm' | 'image' | 'video' | 'lipsync' | 'audio') => enabledModelsByType[type],
   }
 }
